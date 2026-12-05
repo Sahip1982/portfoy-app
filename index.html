@@ -5,34 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#0B0F19">
     <title>PortföyPro | Kişisel Yatırım Takip</title>
-    
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Chart.js (Halka Grafik için) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
-    <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- Firebase SDK (Compat - Tek Dosya PWA & Capacitor Uyumlu) -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: { sans: ['Inter', 'sans-serif'] },
-                    colors: {
-                        phonebg: '#0B0F19',
-                        cardbg: '#131B2E',
-                        cardhover: '#1A243D'
-                    }
+                    colors: { phonebg: '#0B0F19', cardbg: '#131B2E', cardhover: '#1A243D' }
                 }
             }
         }
@@ -41,80 +28,49 @@
         body { background-color: #060911; color: #F8FAFC; -webkit-tap-highlight-color: transparent; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-        @keyframes slideUp {
-            from { transform: translateY(100%); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
+        @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
         .animate-modal { animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
     </style>
 </head>
 <body class="min-h-screen flex justify-center items-start sm:py-6">
-
-    <!-- MOBİL UYGULAMA KONTEYNERİ -->
     <div class="w-full max-w-[430px] min-h-screen sm:min-h-[840px] sm:rounded-[38px] bg-phonebg sm:border sm:border-slate-800/80 shadow-2xl flex flex-col relative overflow-hidden">
-
-        <!-- 1. ÜST BAŞLIK (HEADER) -->
         <header class="px-5 pt-5 pb-3.5 flex items-center justify-between border-b border-slate-800/70 bg-phonebg/95 backdrop-blur-md sticky top-0 z-20">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-                    <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                    </svg>
+                    <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
                 </div>
                 <div>
                     <h1 class="text-base font-extrabold tracking-tight text-white leading-none">PortföyPro</h1>
                     <div class="flex items-center gap-1.5 mt-1">
-                        <span class="relative flex h-2 w-2">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                        </span>
+                        <span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span>
                         <span id="live-status-text" class="text-[11px] font-medium text-slate-400">Canlı Akış · 15 dk</span>
                     </div>
                 </div>
             </div>
-
             <div class="flex items-center gap-2">
-                <!-- Bulut / Firebase Bağlantı Durumu Butonu -->
                 <button onclick="openFirebaseModal()" id="cloud-status-btn" title="Firebase Bulut Bağlantısı" class="px-2.5 py-1.5 rounded-xl bg-cardbg hover:bg-cardhover text-[11px] font-bold border border-slate-800 flex items-center gap-1.5 transition">
                     <span id="cloud-dot" class="w-2 h-2 rounded-full bg-blue-400"></span>
                     <span id="cloud-label" class="text-slate-300">Bağlı</span>
                 </button>
-
-                <!-- ₺ TRY / $ USD Para Birimi Anahtarı -->
                 <div class="inline-flex rounded-xl bg-cardbg p-0.5 border border-slate-800">
                     <button onclick="setCurrency('TRY')" id="btn-try" class="px-2 py-1 rounded-lg text-[11px] font-bold transition bg-emerald-500 text-slate-950">₺ TRY</button>
                     <button onclick="setCurrency('USD')" id="btn-usd" class="px-2 py-1 rounded-lg text-[11px] font-bold transition text-slate-400 hover:text-white">$ USD</button>
                 </div>
-
-                <!-- Canlı Fiyat Akışı Yenileme Butonu -->
                 <button onclick="refreshPrices()" title="Fiyatları Güncelle" class="p-2 rounded-xl bg-cardbg hover:bg-cardhover text-slate-300 hover:text-emerald-400 border border-slate-800 transition active:scale-90">
-                    <svg id="refresh-icon" class="w-4 h-4 transition-transform duration-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
+                    <svg id="refresh-icon" class="w-4 h-4 transition-transform duration-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                 </button>
             </div>
         </header>
 
-        <!-- ANA KAYDIRILABİLİR İÇERİK ALANI -->
         <main class="flex-1 px-4 pt-4 pb-28 overflow-y-auto no-scrollbar">
-
-            <!-- ==================== SEKME 1: ÖZET GÖRÜNÜMÜ ==================== -->
             <div id="tab-summary" class="space-y-4">
-                
-                <!-- 2. PORTFÖY ÖZET KARTI -->
                 <section class="rounded-3xl bg-gradient-to-br from-[#192338] via-[#131B2E] to-[#0E1422] p-5 border border-slate-700/60 shadow-xl relative overflow-hidden">
                     <div class="absolute -right-8 -top-8 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
-                    
                     <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
                         <span>Toplam Portföy Değeri</span>
                         <span id="usd-rate-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-phonebg/80 border border-slate-800 tabular-nums">1$ = ₺36,45</span>
                     </div>
-
-                    <h2 id="total-value-display" class="text-3xl font-extrabold tracking-tight text-white tabular-nums my-1">
-                        ₺0,00
-                    </h2>
-
-                    <!-- Kâr/Zarar ve Günlük Değişim -->
+                    <h2 id="total-value-display" class="text-3xl font-extrabold tracking-tight text-white tabular-nums my-1">₺0,00</h2>
                     <div class="grid grid-cols-2 gap-3 mt-4 pt-3.5 border-t border-slate-700/50">
                         <div>
                             <span class="text-[11px] text-slate-400 block">Toplam Kâr / Zarar</span>
@@ -131,8 +87,6 @@
                             </div>
                         </div>
                     </div>
-
-                    <!-- Nakit / Yatırım Oranı Çubuğu -->
                     <div class="mt-3.5 pt-3 border-t border-slate-700/40">
                         <div class="flex items-center justify-between text-[11px] mb-1.5">
                             <span class="text-slate-400">Yatırım / Nakit (Döviz) Oranı</span>
@@ -145,7 +99,7 @@
                     </div>
                 </section>
 
-                <!-- 2.5. GETİRİ TRENDİ GRAFİĞİ (HAFTALIK / AYLIK / TÜMÜ) -->
+                <!-- GETİRİ TRENDİ GRAFİĞİ (HAFTALIK / AYLIK / TÜMÜ) -->
                 <section class="rounded-3xl bg-cardbg p-4 border border-slate-800/80">
                     <div class="flex items-center justify-between mb-2">
                         <div>
@@ -166,7 +120,6 @@
                     </div>
                 </section>
 
-                <!-- 3. VARLIK DAĞILIMI GRAFİĞİ -->
                 <section class="rounded-3xl bg-cardbg p-4 border border-slate-800/80">
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Varlık Dağılımı</h3>
@@ -184,7 +137,6 @@
                     </div>
                 </section>
 
-                <!-- 4. KATEGORİ FİLTRE SEKMELERİ -->
                 <section class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
                     <button onclick="setFilter('ALL')" data-cat="ALL" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition bg-emerald-500 text-slate-950">Tümü</button>
                     <button onclick="setFilter('Hisse')" data-cat="Hisse" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition bg-cardbg text-slate-300 border border-slate-800">Hisse</button>
@@ -193,7 +145,6 @@
                     <button onclick="setFilter('Döviz')" data-cat="Döviz" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition bg-cardbg text-slate-300 border border-slate-800">Döviz</button>
                 </section>
 
-                <!-- 5. VARLIK LİSTESİ KARTLARI -->
                 <section class="space-y-2.5">
                     <div class="flex items-center justify-between px-1">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Portföy Varlıkları</h3>
@@ -203,90 +154,62 @@
                 </section>
             </div>
 
-            <!-- ==================== SEKME 2: PİYASALAR GÖRÜNÜMÜ ==================== -->
             <div id="tab-markets" class="hidden space-y-4">
                 <div class="rounded-2xl bg-cardbg p-4 border border-slate-800 flex items-center justify-between">
                     <div>
                         <h2 class="text-sm font-bold text-white">BIST & Emtia Piyasaları</h2>
                         <p class="text-[11px] text-slate-400 mt-0.5">15 dk gecikmeli takip listesi fiyatları</p>
                     </div>
-                    <button onclick="refreshPrices()" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 text-xs font-bold hover:bg-emerald-500/25 transition">
-                        Fiyatları Güncelle
-                    </button>
+                    <button onclick="refreshPrices()" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 text-xs font-bold hover:bg-emerald-500/25 transition">Fiyatları Güncelle</button>
                 </div>
-
                 <div id="markets-list" class="space-y-2"></div>
             </div>
-
         </main>
 
-        <!-- 6. ALT NAVİGASYON ÇUBUĞU -->
         <nav class="absolute bottom-0 inset-x-0 bg-phonebg/95 backdrop-blur-lg border-t border-slate-800/80 px-8 py-2.5 flex items-center justify-between z-20">
             <button onclick="switchTab('summary')" id="nav-summary" class="flex flex-col items-center gap-1 text-emerald-400 transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
-                </svg>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" /><path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" /></svg>
                 <span class="text-[11px] font-bold">Özet</span>
             </button>
-
             <button onclick="openTransactionModal()" title="Yeni İşlem Ekle" class="-mt-8 w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 shadow-lg shadow-emerald-500/30 flex items-center justify-center transition transform active:scale-90 border-4 border-phonebg">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
             </button>
-
             <button onclick="switchTab('markets')" id="nav-markets" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
-                </svg>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" /></svg>
                 <span class="text-[11px] font-bold">Piyasalar</span>
             </button>
         </nav>
 
-        <!-- TOAST BİLDİRİM MESAJI -->
         <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-slate-800 text-white text-xs font-semibold shadow-xl border border-slate-700 opacity-0 pointer-events-none transition-opacity duration-300 flex items-center gap-2 whitespace-nowrap">
             <span id="toast-indicator" class="w-2 h-2 rounded-full bg-emerald-400"></span>
             <span id="toast-message">İşlem tamamlandı</span>
         </div>
 
-        <!-- ==================== İŞLEM EKLEME MODALI ==================== -->
         <div id="tx-modal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
             <div class="w-full max-w-[430px] bg-cardbg rounded-t-3xl sm:rounded-3xl p-5 border-t sm:border border-slate-700 animate-modal">
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="text-base font-bold text-white">İşlem Ekle</h3>
-                    <button onclick="closeTransactionModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                    </button>
+                    <button onclick="closeTransactionModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
                 </div>
-
                 <form id="tx-form" onsubmit="submitTransaction(event)" class="space-y-3.5">
                     <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-phonebg border border-slate-800">
                         <button type="button" onclick="setTxSide('BUY')" id="side-buy-btn" class="py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 transition">ALIŞ (+)</button>
                         <button type="button" onclick="setTxSide('SELL')" id="side-sell-btn" class="py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">SATIŞ (-)</button>
                     </div>
                     <input type="hidden" id="tx-side" value="BUY">
-
                     <div>
                         <label class="block text-[11px] font-medium text-slate-400 mb-1">Varlık Seçin veya Yeni Sembol Yazın</label>
-                        <select id="tx-preset-select" onchange="onPresetSelect(this.value)" class="w-full px-3 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500 mb-2">
-                            <option value="CUSTOM">+ Yeni Varlık / Sembol Ekle</option>
-                        </select>
-
+                        <select id="tx-preset-select" onchange="onPresetSelect(this.value)" class="w-full px-3 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500 mb-2"><option value="CUSTOM">+ Yeni Varlık / Sembol Ekle</option></select>
                         <div id="custom-asset-fields" class="space-y-2.5">
                             <div class="grid grid-cols-2 gap-2.5">
                                 <input type="text" id="tx-symbol" required placeholder="Sembol (Örn: KCHOL)" class="px-3 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs text-white uppercase focus:outline-none focus:border-emerald-500">
                                 <select id="tx-category" class="px-3 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500">
-                                    <option value="Hisse">Hisse</option>
-                                    <option value="Altın">Altın</option>
-                                    <option value="Gümüş">Gümüş</option>
-                                    <option value="Döviz">Döviz</option>
+                                    <option value="Hisse">Hisse</option><option value="Altın">Altın</option><option value="Gümüş">Gümüş</option><option value="Döviz">Döviz</option>
                                 </select>
                             </div>
-                            <input type="text" id="tx-name" placeholder="Varlık Adı (Örn: Koç Holding - İsteğe Bağlı)" class="w-full px-3 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500">
+                            <input type="text" id="tx-name" placeholder="Varlık Adı (Örn: Koç Holding)" class="w-full px-3 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500">
                         </div>
                     </div>
-
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="block text-[11px] font-medium text-slate-400 mb-1">Adet / Gram</label>
@@ -297,66 +220,29 @@
                             <input type="number" id="tx-price" step="any" min="0.0001" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-sm text-white tabular-nums focus:outline-none focus:border-emerald-500">
                         </div>
                     </div>
-
-                    <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition active:scale-98 mt-1">
-                        İşlemi Kaydet
-                    </button>
+                    <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition active:scale-98 mt-1">İşlemi Kaydet</button>
                 </form>
             </div>
         </div>
 
-        <!-- ==================== VARLIK DÜZENLEME & SİLME MODALI ==================== -->
         <div id="edit-modal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
             <div class="w-full max-w-[430px] bg-cardbg rounded-t-3xl sm:rounded-3xl p-5 border-t sm:border border-slate-700 animate-modal">
                 <div class="flex items-center justify-between mb-4">
-                    <div>
-                        <h3 class="text-base font-bold text-white">Varlığı Düzenle</h3>
-                        <p class="text-[11px] text-slate-400">Adet, ortalama maliyet veya güncel fiyatı düzeltin</p>
-                    </div>
-                    <button onclick="closeEditModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                    </button>
+                    <div><h3 class="text-base font-bold text-white">Varlığı Düzenle</h3><p class="text-[11px] text-slate-400">Adet, ortalama maliyet veya güncel fiyatı düzeltin</p></div>
+                    <button onclick="closeEditModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
                 </div>
-
                 <form id="edit-form" onsubmit="saveAssetEdit(event)" class="space-y-3">
                     <input type="hidden" id="edit-original-symbol">
-
                     <div class="grid grid-cols-2 gap-2.5">
-                        <div>
-                            <label class="block text-[11px] font-medium text-slate-400 mb-1">Sembol</label>
-                            <input type="text" id="edit-symbol" required class="w-full px-3 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs font-bold text-white uppercase focus:outline-none focus:border-emerald-500">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-medium text-slate-400 mb-1">Kategori</label>
-                            <select id="edit-category" class="w-full px-3 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500">
-                                <option value="Hisse">Hisse</option>
-                                <option value="Altın">Altın</option>
-                                <option value="Gümüş">Gümüş</option>
-                                <option value="Döviz">Döviz</option>
-                            </select>
-                        </div>
+                        <div><label class="block text-[11px] font-medium text-slate-400 mb-1">Sembol</label><input type="text" id="edit-symbol" required class="w-full px-3 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs font-bold text-white uppercase focus:outline-none focus:border-emerald-500"></div>
+                        <div><label class="block text-[11px] font-medium text-slate-400 mb-1">Kategori</label><select id="edit-category" class="w-full px-3 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"><option value="Hisse">Hisse</option><option value="Altın">Altın</option><option value="Gümüş">Gümüş</option><option value="Döviz">Döviz</option></select></div>
                     </div>
-
-                    <div>
-                        <label class="block text-[11px] font-medium text-slate-400 mb-1">Varlık Açıklaması / Adı</label>
-                        <input type="text" id="edit-name" required class="w-full px-3 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500">
-                    </div>
-
+                    <div><label class="block text-[11px] font-medium text-slate-400 mb-1">Varlık Açıklaması / Adı</label><input type="text" id="edit-name" required class="w-full px-3 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500"></div>
                     <div class="grid grid-cols-3 gap-2">
-                        <div>
-                            <label class="block text-[11px] font-medium text-slate-400 mb-1">Adet / Gram</label>
-                            <input type="number" id="edit-qty" step="any" min="0.0001" required class="w-full px-2.5 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs text-white tabular-nums focus:outline-none focus:border-emerald-500">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-medium text-slate-400 mb-1">Ort. Maliyet (₺)</label>
-                            <input type="number" id="edit-avg-cost" step="any" min="0" required class="w-full px-2.5 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs text-white tabular-nums focus:outline-none focus:border-emerald-500">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-medium text-slate-400 mb-1">Güncel Fiyat (₺)</label>
-                            <input type="number" id="edit-current-price" step="any" min="0.0001" required class="w-full px-2.5 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs text-white tabular-nums focus:outline-none focus:border-emerald-500">
-                        </div>
+                        <div><label class="block text-[11px] font-medium text-slate-400 mb-1">Adet / Gram</label><input type="number" id="edit-qty" step="any" min="0.0001" required class="w-full px-2.5 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs text-white tabular-nums focus:outline-none focus:border-emerald-500"></div>
+                        <div><label class="block text-[11px] font-medium text-slate-400 mb-1">Ort. Maliyet (₺)</label><input type="number" id="edit-avg-cost" step="any" min="0" required class="w-full px-2.5 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs text-white tabular-nums focus:outline-none focus:border-emerald-500"></div>
+                        <div><label class="block text-[11px] font-medium text-slate-400 mb-1">Güncel Fiyat (₺)</label><input type="number" id="edit-current-price" step="any" min="0.0001" required class="w-full px-2.5 py-2.5 rounded-xl bg-phonebg border border-slate-700 text-xs text-white tabular-nums focus:outline-none focus:border-emerald-500"></div>
                     </div>
-
                     <div id="delete-confirm-box" class="hidden rounded-2xl bg-rose-500/10 border border-rose-500/30 p-3 flex items-center justify-between gap-2">
                         <span class="text-xs text-rose-300 font-medium">Bu varlık portföyden silinsin mi?</span>
                         <div class="flex items-center gap-1.5">
@@ -364,52 +250,30 @@
                             <button type="button" onclick="confirmDeleteAsset()" class="px-2.5 py-1.5 rounded-lg bg-rose-500 text-white text-[11px] font-bold">Evet, Sil</button>
                         </div>
                     </div>
-
                     <div class="flex items-center gap-2.5 pt-1">
-                        <button type="button" id="btn-trigger-delete" onclick="toggleDeleteConfirm(true)" class="px-4 py-3 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 font-bold text-xs transition">
-                            Varlığı Sil
-                        </button>
-                        <button type="submit" class="flex-1 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition">
-                            Değişiklikleri Kaydet
-                        </button>
+                        <button type="button" id="btn-trigger-delete" onclick="toggleDeleteConfirm(true)" class="px-4 py-3 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 font-bold text-xs transition">Varlığı Sil</button>
+                        <button type="submit" class="flex-1 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition">Değişiklikleri Kaydet</button>
                     </div>
                 </form>
             </div>
         </div>
 
-        <!-- ==================== FIREBASE & GOOGLE HESAP MODALI ==================== -->
         <div id="firebase-modal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
             <div class="w-full max-w-[430px] bg-cardbg rounded-t-3xl sm:rounded-3xl p-5 border-t sm:border border-slate-700 animate-modal">
                 <div class="flex items-center justify-between mb-3">
-                    <div>
-                        <h3 class="text-base font-bold text-white">Bulut Senkronizasyonu</h3>
-                        <p class="text-[11px] text-slate-400">Proje: <span class="text-emerald-400 font-mono">portfoy-pro-a5da0</span></p>
-                    </div>
-                    <button onclick="closeFirebaseModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                    </button>
+                    <div><h3 class="text-base font-bold text-white">Bulut Senkronizasyonu</h3><p class="text-[11px] text-slate-400">Proje: <span class="text-emerald-400 font-mono">portfoy-pro-a5da0</span></p></div>
+                    <button onclick="closeFirebaseModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
                 </div>
-
-                <!-- Kullanıcı Oturum Durumu -->
                 <div class="rounded-2xl bg-phonebg p-4 border border-slate-800 flex items-center justify-between gap-3">
-                    <div>
-                        <div id="auth-user-name" class="text-xs font-bold text-white">Firebase Bağlantısı Aktif</div>
-                        <div id="auth-user-email" class="text-[11px] text-slate-400 mt-0.5">Portföyünü cihazlar arası eşitlemek için giriş yap</div>
-                    </div>
-                    <button id="btn-google-login" onclick="signInWithGoogle()" class="px-3.5 py-2 rounded-xl bg-white text-slate-900 font-bold text-xs hover:bg-slate-200 transition whitespace-nowrap">
-                        Google ile Giriş
-                    </button>
-                    <button id="btn-google-logout" onclick="signOutUser()" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-400 font-bold text-xs">
-                        Çıkış
-                    </button>
+                    <div><div id="auth-user-name" class="text-xs font-bold text-white">Firebase Bağlantısı Aktif</div><div id="auth-user-email" class="text-[11px] text-slate-400 mt-0.5">Portföyünü cihazlar arası eşitlemek için giriş yap</div></div>
+                    <button id="btn-google-login" onclick="signInWithGoogle()" class="px-3.5 py-2 rounded-xl bg-white text-slate-900 font-bold text-xs hover:bg-slate-200 transition whitespace-nowrap">Google ile Giriş</button>
+                    <button id="btn-google-logout" onclick="signOutUser()" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-400 font-bold text-xs">Çıkış</button>
                 </div>
             </div>
         </div>
-
     </div>
 
     <script>
-        // ==================== SENİN FIREBASE PROJE YAPILANDIRMAN ====================
         const DEFAULT_FIREBASE_CONFIG = {
             apiKey: "AIzaSyCetajP_rWPRCJqk8WT5jrP5H1Bp-B4AVU",
             authDomain: "portfoy-pro-a5da0.firebaseapp.com",
@@ -420,7 +284,6 @@
             measurementId: "G-V0C3E6WXYV"
         };
 
-        // Varsayılan Örnek Portföy Verileri (İlk açılış için)
         const DEFAULT_HOLDINGS = [
             { symbol: 'THYAO', name: 'Türk Hava Yolları', category: 'Hisse', qty: 150, avgCost: 278.50, currentPrice: 312.40, dailyChangePct: 1.85 },
             { symbol: 'ASELS', name: 'Aselsan Elektronik', category: 'Hisse', qty: 300, avgCost: 58.20, currentPrice: 74.65, dailyChangePct: 2.40 },
@@ -428,278 +291,4 @@
             { symbol: 'ALTIN.S1', name: 'Darphane Altın Sertifikası', category: 'Altın', qty: 1400, avgCost: 31.80, currentPrice: 38.45, dailyChangePct: 0.92 },
             { symbol: 'GRAM ALTIN', name: 'Fiziki / Banka Has Altın', category: 'Altın', qty: 12.5, avgCost: 2950.00, currentPrice: 3580.00, dailyChangePct: 0.85 },
             { symbol: 'GÜMÜŞ GR', name: 'Gram Gümüş Spot', category: 'Gümüş', qty: 450, avgCost: 34.10, currentPrice: 41.20, dailyChangePct: -0.45 },
-            { symbol: 'USD', name: 'Amerikan Doları (Nakit)', category: 'Döviz', qty: 850, avgCost: 34.10, currentPrice: 36.45, dailyChangePct: 0.14 }
-        ];
-
-        const EXTRA_MARKET_ASSETS = [
-            { symbol: 'KCHOL', name: 'Koç Holding', category: 'Hisse', currentPrice: 192.30, dailyChangePct: 1.12 },
-            { symbol: 'BIMAS', name: 'BİM Birleşik Mağazalar', category: 'Hisse', currentPrice: 518.00, dailyChangePct: -0.35 }
-        ];
-
-        let appState = {
-            holdings: [],
-            marketPrices: [],
-            historySnapshots: [],
-            trendRange: '7D',
-            currency: 'TRY',
-            usdTryRate: 36.45,
-            activeFilter: 'ALL',
-            activeTab: 'summary',
-            currentUser: null
-        };
-
-        let donutChart = null;
-        let trendChart = null;
-        let db = null;
-        let auth = null;
-        let unsubscribePrices = null;
-        let unsubscribePortfolio = null;
-// ... existing code ... -->
-        // ==================== LOCALSTORAGE & SENKRONİZASYON ====================
-        function loadFromStorage() {
-            const savedHoldings = localStorage.getItem('portfoypro_holdings_v2');
-            const savedMarkets = localStorage.getItem('portfoypro_markets_v2');
-            const savedHistory = localStorage.getItem('portfoypro_history_v1');
-
-            if (savedHoldings) {
-                appState.holdings = JSON.parse(savedHoldings);
-            } else {
-                appState.holdings = JSON.parse(JSON.stringify(DEFAULT_HOLDINGS));
-            }
-
-            if (savedMarkets) {
-                appState.marketPrices = JSON.parse(savedMarkets);
-            } else {
-                appState.marketPrices = [
-                    ...DEFAULT_HOLDINGS.map(h => ({
-                        symbol: h.symbol,
-                        name: h.name,
-                        category: h.category,
-                        currentPrice: h.currentPrice,
-                        dailyChangePct: h.dailyChangePct
-                    })),
-                    ...JSON.parse(JSON.stringify(EXTRA_MARKET_ASSETS))
-                ];
-            }
-
-            if (savedHistory) {
-                appState.historySnapshots = JSON.parse(savedHistory);
-            } else {
-                appState.historySnapshots = generateInitialTrendHistory(appState.holdings);
-            }
-
-            syncMarketPricesWithHoldings();
-            saveToStorage();
-        }
-
-        function generateInitialTrendHistory(holdings) {
-            let currentTotal = 0;
-            let totalCost = 0;
-            holdings.forEach(h => {
-                currentTotal += h.qty * h.currentPrice;
-                totalCost += h.qty * h.avgCost;
-            });
-            if (currentTotal <= 0) return [];
-
-            const points = [];
-            const days = 30;
-            const startVal = totalCost > 0 ? totalCost : currentTotal * 0.92;
-            const now = new Date();
-
-            for (let i = days; i >= 0; i--) {
-                const d = new Date(now);
-                d.setDate(now.getDate() - i);
-                const dateStr = d.toISOString().split('T')[0];
-                const progress = (days - i) / days;
-                const wave = i === 0 ? 0 : Math.sin(i * 0.7) * (currentTotal * 0.012);
-                const val = i === 0 ? currentTotal : (startVal + (currentTotal - startVal) * progress + wave);
-                points.push({ date: dateStr, valueTry: Number(Math.max(0, val).toFixed(2)) });
-            }
-            return points;
-        }
-
-        function recordTodaySnapshot(currentTotalTry) {
-            if (currentTotalTry <= 0) return;
-            const todayStr = new Date().toISOString().split('T')[0];
-            if (!Array.isArray(appState.historySnapshots)) {
-                appState.historySnapshots = [];
-            }
-            const idx = appState.historySnapshots.findIndex(s => s.date === todayStr);
-            if (idx > -1) {
-                appState.historySnapshots[idx].valueTry = Number(currentTotalTry.toFixed(2));
-            } else {
-                appState.historySnapshots.push({ date: todayStr, valueTry: Number(currentTotalTry.toFixed(2)) });
-                if (appState.historySnapshots.length > 365) {
-                    appState.historySnapshots.shift();
-                }
-            }
-            localStorage.setItem('portfoypro_history_v1', JSON.stringify(appState.historySnapshots));
-        }
-
-        function syncMarketPricesWithHoldings() {
-// ... existing code ... -->
-        function saveToStorage() {
-            localStorage.setItem('portfoypro_holdings_v2', JSON.stringify(appState.holdings));
-            localStorage.setItem('portfoypro_markets_v2', JSON.stringify(appState.marketPrices));
-            localStorage.setItem('portfoypro_history_v1', JSON.stringify(appState.historySnapshots));
-        }
-
-        function resetDemoData() {
-            localStorage.removeItem('portfoypro_holdings_v2');
-            localStorage.removeItem('portfoypro_markets_v2');
-            localStorage.removeItem('portfoypro_history_v1');
-            loadFromStorage();
-            renderAll();
-            showToast('Portföy varsayılan verilere sıfırlandı');
-        }
-// ... existing code ... -->
-        // ==================== EKRAN GÜNCELLEME FONKSİYONLARI ====================
-        function renderAll() {
-            renderSummaryCard();
-            renderTrendChart();
-            renderDonutChart();
-            renderHoldingsList();
-            renderMarketsList();
-        }
-
-        function setTrendRange(range) {
-            appState.trendRange = range;
-            ['7D', '30D', 'ALL'].forEach(r => {
-                const btn = document.getElementById(`btn-trend-${r}`);
-                if (btn) {
-                    btn.className = r === range
-                        ? 'px-2.5 py-1 rounded-lg text-[10px] font-bold transition bg-emerald-500 text-slate-950'
-                        : 'px-2.5 py-1 rounded-lg text-[10px] font-bold transition text-slate-400 hover:text-white';
-                }
-            });
-            renderTrendChart();
-        }
-
-        function renderTrendChart() {
-            const canvas = document.getElementById('trendChart');
-            if (!canvas) return;
-
-            let snaps = [...(appState.historySnapshots || [])];
-            if (snaps.length === 0) return;
-
-            if (appState.trendRange === '7D') {
-                snaps = snaps.slice(-7);
-            } else if (appState.trendRange === '30D') {
-                snaps = snaps.slice(-30);
-            }
-
-            const firstVal = snaps[0].valueTry;
-            const lastVal = snaps[snaps.length - 1].valueTry;
-            const diffTry = lastVal - firstVal;
-            const diffPct = firstVal > 0 ? (diffTry / firstVal) * 100 : 0;
-            const isPositive = diffTry >= 0;
-
-            const valEl = document.getElementById('trend-change-val');
-            const pctEl = document.getElementById('trend-change-pct');
-            valEl.textContent = formatMoney(diffTry, true);
-            pctEl.textContent = formatPct(diffPct);
-
-            valEl.className = `text-xs font-extrabold ${isPositive ? 'text-emerald-400' : 'text-rose-400'} tabular-nums`;
-            pctEl.className = `text-[10px] font-bold px-1.5 py-0.5 rounded ${isPositive ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'} tabular-nums`;
-
-            const labels = snaps.map(s => {
-                const parts = s.date.split('-');
-                return `${parts[2]}.${parts[1]}`;
-            });
-            const dataPoints = snaps.map(s => appState.currency === 'USD' ? Number((s.valueTry / appState.usdTryRate).toFixed(2)) : s.valueTry);
-
-            const lineColor = isPositive ? '#10B981' : '#F43F5E';
-            const ctx = canvas.getContext('2d');
-            const gradient = ctx.createLinearGradient(0, 0, 0, 140);
-            gradient.addColorStop(0, isPositive ? 'rgba(16, 185, 129, 0.28)' : 'rgba(244, 63, 94, 0.28)');
-            gradient.addColorStop(1, 'rgba(19, 27, 46, 0.0)');
-
-            if (trendChart) {
-                trendChart.destroy();
-            }
-
-            trendChart = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        data: dataPoints,
-                        borderColor: lineColor,
-                        borderWidth: 2.2,
-                        backgroundColor: gradient,
-                        fill: true,
-                        tension: 0.35,
-                        pointRadius: snaps.length <= 10 ? 3 : 0,
-                        pointHoverRadius: 5,
-                        pointBackgroundColor: lineColor
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            backgroundColor: '#0B0F19',
-                            titleColor: '#94A3B8',
-                            bodyColor: '#F8FAFC',
-                            borderColor: '#1E293B',
-                            borderWidth: 1,
-                            displayColors: false,
-                            callbacks: {
-                                label: function (context) {
-                                    const symbol = appState.currency === 'USD' ? '$' : '₺';
-                                    const val = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(context.parsed.y);
-                                    return `${symbol}${val}`;
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            grid: { display: false },
-                            ticks: { color: '#64748B', font: { size: 10 }, maxTicksLimit: 6 }
-                        },
-                        y: {
-                            grid: { color: 'rgba(148, 163, 184, 0.08)' },
-                            ticks: {
-                                color: '#64748B',
-                                font: { size: 10 },
-                                maxTicksLimit: 4,
-                                callback: function (val) {
-                                    const sym = appState.currency === 'USD' ? '$' : '₺';
-                                    if (val >= 1000) return sym + (val / 1000).toFixed(0) + 'B';
-                                    return sym + val;
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-        }
-
-        function renderSummaryCard() {
-            let totalValue = 0;
-            let totalCost = 0;
-            let totalDailyPnl = 0;
-            let cashValue = 0;
-
-            appState.holdings.forEach(item => {
-                const currentVal = item.qty * item.currentPrice;
-                const costVal = item.qty * item.avgCost;
-                const prevPrice = item.currentPrice / (1 + (item.dailyChangePct || 0) / 100);
-                const dailyDiff = (item.currentPrice - prevPrice) * item.qty;
-
-                totalValue += currentVal;
-                totalCost += costVal;
-                totalDailyPnl += dailyDiff;
-                if (item.category === 'Döviz') {
-                    cashValue += currentVal;
-                }
-            });
-
-            recordTodaySnapshot(totalValue);
-
-            const netPnl = totalValue - totalCost;
-// ... existing code ... -->
+            { symbol: 'USD', name: 'Amerikan Doları (Nakit)', category: 'Döviz', qty: 850, avgCost: 34.10, currentPrice: 36.45, dailyChangePct: 0.1
