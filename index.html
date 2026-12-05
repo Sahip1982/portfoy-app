@@ -90,11 +90,11 @@
                     <div class="mt-3.5 pt-3 border-t border-slate-700/40">
                         <div class="flex items-center justify-between text-[11px] mb-1.5">
                             <span class="text-slate-400">Yatırım / Nakit (Döviz) Oranı</span>
-                            <span id="invest-cash-text" class="font-semibold text-slate-200 tabular-nums">%85 Yatırım · %15 Nakit</span>
+                            <span id="invest-cash-text" class="font-semibold text-slate-200 tabular-nums">%0 Yatırım · %0 Nakit</span>
                         </div>
                         <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden flex">
-                            <div id="invest-bar" class="bg-emerald-500 h-full transition-all duration-500" style="width: 85%"></div>
-                            <div id="cash-bar" class="bg-blue-500 h-full transition-all duration-500" style="width: 15%"></div>
+                            <div id="invest-bar" class="bg-emerald-500 h-full transition-all duration-500" style="width: 0%"></div>
+                            <div id="cash-bar" class="bg-blue-500 h-full transition-all duration-500" style="width: 0%"></div>
                         </div>
                     </div>
                 </section>
@@ -116,13 +116,16 @@
                     </div>
                     <div class="h-36 w-full mt-2 relative">
                         <canvas id="trendChart"></canvas>
+                        <div id="trend-empty-overlay" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center bg-cardbg/90 rounded-2xl">
+                            <p class="text-xs text-slate-400">Varlık eklediğinizde getiri eğriniz burada oluşur</p>
+                        </div>
                     </div>
                 </section>
 
                 <section class="rounded-3xl bg-cardbg p-4 border border-slate-800/80">
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Varlık Dağılımı</h3>
-                        <span id="total-assets-count" class="text-[11px] text-slate-400">7 Varlık</span>
+                        <span id="total-assets-count" class="text-[11px] text-slate-400">0 Varlık</span>
                     </div>
                     <div class="flex items-center gap-4">
                         <div class="w-28 h-28 relative flex-shrink-0">
@@ -147,7 +150,7 @@
                 <section class="space-y-2.5">
                     <div class="flex items-center justify-between px-1">
                         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Portföy Varlıkları</h3>
-                        <button onclick="resetDemoData()" class="text-[11px] text-slate-500 hover:text-emerald-400 transition">Varsayılana Sıfırla</button>
+                        <button onclick="openResetConfirmModal()" class="text-[11px] text-rose-400/80 hover:text-rose-400 transition font-medium">Portföyü Sıfırla</button>
                     </div>
                     <div id="holdings-list" class="space-y-2.5"></div>
                 </section>
@@ -257,6 +260,20 @@
             </div>
         </div>
 
+        <div id="reset-modal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="w-full max-w-[430px] bg-cardbg rounded-t-3xl sm:rounded-3xl p-5 border-t sm:border border-slate-700 animate-modal">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-base font-bold text-white">Portföyü Sıfırdan Başlat</h3>
+                    <button onclick="closeResetConfirmModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed mb-4">Mevcut tüm varlıklarınız ve eski getiri eğrisi geçmişi temizlenecek, portföyünüz tamamen <strong>₺0,00</strong> ile sıfırdan başlatılacaktır. Onaylıyor musunuz?</p>
+                <div class="flex items-center gap-2.5">
+                    <button onclick="closeResetConfirmModal()" class="flex-1 py-3 rounded-2xl bg-slate-800 text-slate-300 font-bold text-xs hover:bg-slate-700 transition">Vazgeç</button>
+                    <button onclick="executeFullReset()" class="flex-1 py-3 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs shadow-lg shadow-rose-500/20 transition">Evet, Sıfırla</button>
+                </div>
+            </div>
+        </div>
+
         <div id="firebase-modal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
             <div class="w-full max-w-[430px] bg-cardbg rounded-t-3xl sm:rounded-3xl p-5 border-t sm:border border-slate-700 animate-modal">
                 <div class="flex items-center justify-between mb-3">
@@ -283,19 +300,16 @@
             measurementId: "G-V0C3E6WXYV"
         };
 
-        const DEFAULT_HOLDINGS = [
-            { symbol: 'THYAO', name: 'Türk Hava Yolları', category: 'Hisse', qty: 150, avgCost: 278.50, currentPrice: 312.40, dailyChangePct: 1.85 },
-            { symbol: 'ASELS', name: 'Aselsan Elektronik', category: 'Hisse', qty: 300, avgCost: 58.20, currentPrice: 74.65, dailyChangePct: 2.40 },
-            { symbol: 'TUPRS', name: 'Tüpraş Rafinerileri', category: 'Hisse', qty: 120, avgCost: 154.00, currentPrice: 148.90, dailyChangePct: -0.75 },
-            { symbol: 'ALTIN.S1', name: 'Darphane Altın Sertifikası', category: 'Altın', qty: 1400, avgCost: 31.80, currentPrice: 38.45, dailyChangePct: 0.92 },
-            { symbol: 'GRAM ALTIN', name: 'Fiziki / Banka Has Altın', category: 'Altın', qty: 12.5, avgCost: 2950.00, currentPrice: 3580.00, dailyChangePct: 0.85 },
-            { symbol: 'GÜMÜŞ GR', name: 'Gram Gümüş Spot', category: 'Gümüş', qty: 450, avgCost: 34.10, currentPrice: 41.20, dailyChangePct: -0.45 },
-            { symbol: 'USD', name: 'Amerikan Doları (Nakit)', category: 'Döviz', qty: 850, avgCost: 34.10, currentPrice: 36.45, dailyChangePct: 0.14 }
-        ];
-
-        const EXTRA_MARKET_ASSETS = [
+        const BASE_MARKET_ASSETS = [
+            { symbol: 'THYAO', name: 'Türk Hava Yolları', category: 'Hisse', currentPrice: 312.40, dailyChangePct: 1.85 },
+            { symbol: 'ASELS', name: 'Aselsan Elektronik', category: 'Hisse', currentPrice: 74.65, dailyChangePct: 2.40 },
+            { symbol: 'TUPRS', name: 'Tüpraş Rafinerileri', category: 'Hisse', currentPrice: 148.90, dailyChangePct: -0.75 },
             { symbol: 'KCHOL', name: 'Koç Holding', category: 'Hisse', currentPrice: 192.30, dailyChangePct: 1.12 },
-            { symbol: 'BIMAS', name: 'BİM Birleşik Mağazalar', category: 'Hisse', currentPrice: 518.00, dailyChangePct: -0.35 }
+            { symbol: 'BIMAS', name: 'BİM Birleşik Mağazalar', category: 'Hisse', currentPrice: 518.00, dailyChangePct: -0.35 },
+            { symbol: 'ALTIN.S1', name: 'Darphane Altın Sertifikası', category: 'Altın', currentPrice: 38.45, dailyChangePct: 0.92 },
+            { symbol: 'GRAM ALTIN', name: 'Fiziki / Banka Has Altın', category: 'Altın', currentPrice: 3580.00, dailyChangePct: 0.85 },
+            { symbol: 'GÜMÜŞ GR', name: 'Gram Gümüş Spot', category: 'Gümüş', currentPrice: 41.20, dailyChangePct: -0.45 },
+            { symbol: 'USD', name: 'Amerikan Doları (Nakit)', category: 'Döviz', currentPrice: 36.45, dailyChangePct: 0.14 }
         ];
 
         let appState = {
@@ -396,28 +410,16 @@
             if (!db || !uid) return;
             if (unsubscribePortfolio) unsubscribePortfolio();
             unsubscribePortfolio = db.collection('users').doc(uid).collection('portfoyum').onSnapshot(snapshot => {
-                if (!snapshot.empty) {
-                    const cloudHoldings = [];
-                    snapshot.forEach(doc => cloudHoldings.push(doc.data()));
-                    appState.holdings = cloudHoldings;
-                    syncMarketPricesWithHoldings();
-                    saveToStorage();
-                    renderAll();
-                } else {
-                    syncLocalHoldingsToCloud();
+                const cloudHoldings = [];
+                snapshot.forEach(doc => cloudHoldings.push(doc.data()));
+                appState.holdings = cloudHoldings;
+                if (cloudHoldings.length === 0) {
+                    appState.historySnapshots = [];
                 }
+                syncMarketPricesWithHoldings();
+                saveToStorage();
+                renderAll();
             });
-        }
-
-        async function syncLocalHoldingsToCloud() {
-            if (!db || !appState.currentUser) return;
-            const uid = appState.currentUser.uid;
-            const batch = db.batch();
-            appState.holdings.forEach(item => {
-                const ref = db.collection('users').doc(uid).collection('portfoyum').doc(item.symbol.toUpperCase());
-                batch.set(ref, item);
-            });
-            await batch.commit();
         }
 
         async function saveHoldingToCloud(item) {
@@ -430,6 +432,16 @@
             if (!db || !appState.currentUser) return;
             const uid = appState.currentUser.uid;
             await db.collection('users').doc(uid).collection('portfoyum').doc(symbol.toUpperCase()).delete();
+        }
+
+        async function clearAllCloudHoldings() {
+            if (!db || !appState.currentUser) return;
+            const uid = appState.currentUser.uid;
+            const snap = await db.collection('users').doc(uid).collection('portfoyum').get();
+            if (snap.empty) return;
+            const batch = db.batch();
+            snap.forEach(doc => batch.delete(doc.ref));
+            await batch.commit();
         }
 
         async function fetchFallbackLiveRates() {
@@ -450,13 +462,8 @@
             } catch (e) {}
         }
 
-        function openFirebaseModal() {
-            document.getElementById('firebase-modal').classList.remove('hidden');
-        }
-
-        function closeFirebaseModal() {
-            document.getElementById('firebase-modal').classList.add('hidden');
-        }
+        function openFirebaseModal() { document.getElementById('firebase-modal').classList.remove('hidden'); }
+        function closeFirebaseModal() { document.getElementById('firebase-modal').classList.add('hidden'); }
 
         async function signInWithGoogle() {
             if (!auth) return;
@@ -500,48 +507,23 @@
         }
 
         function loadFromStorage() {
-            const savedHoldings = localStorage.getItem('portfoypro_holdings_v2');
-            const savedMarkets = localStorage.getItem('portfoypro_markets_v2');
-            const savedHistory = localStorage.getItem('portfoypro_history_v1');
+            const savedHoldings = localStorage.getItem('portfoypro_holdings_v3');
+            const savedMarkets = localStorage.getItem('portfoypro_markets_v3');
+            const savedHistory = localStorage.getItem('portfoypro_history_v3');
 
-            appState.holdings = savedHoldings ? JSON.parse(savedHoldings) : JSON.parse(JSON.stringify(DEFAULT_HOLDINGS));
-            appState.marketPrices = savedMarkets ? JSON.parse(savedMarkets) : [
-                ...DEFAULT_HOLDINGS.map(h => ({ symbol: h.symbol, name: h.name, category: h.category, currentPrice: h.currentPrice, dailyChangePct: h.dailyChangePct })),
-                ...JSON.parse(JSON.stringify(EXTRA_MARKET_ASSETS))
-            ];
-            appState.historySnapshots = savedHistory ? JSON.parse(savedHistory) : generateInitialTrendHistory(appState.holdings);
+            appState.holdings = savedHoldings ? JSON.parse(savedHoldings) : [];
+            appState.marketPrices = savedMarkets ? JSON.parse(savedMarkets) : JSON.parse(JSON.stringify(BASE_MARKET_ASSETS));
+            appState.historySnapshots = savedHistory ? JSON.parse(savedHistory) : [];
             syncMarketPricesWithHoldings();
             saveToStorage();
         }
 
-        function generateInitialTrendHistory(holdings) {
-            let currentTotal = 0;
-            let totalCost = 0;
-            holdings.forEach(h => {
-                currentTotal += h.qty * h.currentPrice;
-                totalCost += h.qty * h.avgCost;
-            });
-            if (currentTotal <= 0) return [];
-
-            const points = [];
-            const days = 30;
-            const startVal = totalCost > 0 ? totalCost : currentTotal * 0.92;
-            const now = new Date();
-
-            for (let i = days; i >= 0; i--) {
-                const d = new Date(now);
-                d.setDate(now.getDate() - i);
-                const dateStr = d.toISOString().split('T')[0];
-                const progress = (days - i) / days;
-                const wave = i === 0 ? 0 : Math.sin(i * 0.7) * (currentTotal * 0.012);
-                const val = i === 0 ? currentTotal : (startVal + (currentTotal - startVal) * progress + wave);
-                points.push({ date: dateStr, valueTry: Number(Math.max(0, val).toFixed(2)) });
-            }
-            return points;
-        }
-
         function recordTodaySnapshot(currentTotalTry) {
-            if (currentTotalTry <= 0) return;
+            if (currentTotalTry <= 0) {
+                appState.historySnapshots = [];
+                localStorage.setItem('portfoypro_history_v3', JSON.stringify([]));
+                return;
+            }
             const todayStr = new Date().toISOString().split('T')[0];
             if (!Array.isArray(appState.historySnapshots)) {
                 appState.historySnapshots = [];
@@ -555,7 +537,7 @@
                     appState.historySnapshots.shift();
                 }
             }
-            localStorage.setItem('portfoypro_history_v1', JSON.stringify(appState.historySnapshots));
+            localStorage.setItem('portfoypro_history_v3', JSON.stringify(appState.historySnapshots));
         }
 
         function syncMarketPricesWithHoldings() {
@@ -572,18 +554,24 @@
         }
 
         function saveToStorage() {
-            localStorage.setItem('portfoypro_holdings_v2', JSON.stringify(appState.holdings));
-            localStorage.setItem('portfoypro_markets_v2', JSON.stringify(appState.marketPrices));
-            localStorage.setItem('portfoypro_history_v1', JSON.stringify(appState.historySnapshots));
+            localStorage.setItem('portfoypro_holdings_v3', JSON.stringify(appState.holdings));
+            localStorage.setItem('portfoypro_markets_v3', JSON.stringify(appState.marketPrices));
+            localStorage.setItem('portfoypro_history_v3', JSON.stringify(appState.historySnapshots));
         }
 
-        function resetDemoData() {
+        function openResetConfirmModal() { document.getElementById('reset-modal').classList.remove('hidden'); }
+        function closeResetConfirmModal() { document.getElementById('reset-modal').classList.add('hidden'); }
+
+        async function executeFullReset() {
+            appState.holdings = [];
+            appState.historySnapshots = [];
             localStorage.removeItem('portfoypro_holdings_v2');
-            localStorage.removeItem('portfoypro_markets_v2');
             localStorage.removeItem('portfoypro_history_v1');
-            loadFromStorage();
+            saveToStorage();
+            await clearAllCloudHoldings();
             renderAll();
-            showToast('Portföy varsayılan verilere sıfırlandı');
+            closeResetConfirmModal();
+            showToast('Portföy sıfırdan başlatıldı');
         }
 
         function formatMoney(tryAmount, showSign = false) {
@@ -625,28 +613,56 @@
 
         function renderTrendChart() {
             const canvas = document.getElementById('trendChart');
+            const emptyOverlay = document.getElementById('trend-empty-overlay');
             if (!canvas) return;
-            let snaps = [...(appState.historySnapshots || [])];
-            if (snaps.length === 0) return;
 
+            let snaps = [...(appState.historySnapshots || [])];
+            const valEl = document.getElementById('trend-change-val');
+            const pctEl = document.getElementById('trend-change-pct');
+
+            if (snaps.length === 0) {
+                if (emptyOverlay) emptyOverlay.classList.remove('hidden');
+                valEl.textContent = formatMoney(0, true);
+                pctEl.textContent = formatPct(0);
+                valEl.className = 'text-xs font-extrabold text-emerald-400 tabular-nums';
+                pctEl.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 tabular-nums';
+                if (trendChart) { trendChart.destroy(); trendChart = null; }
+                return;
+            }
+
+            if (emptyOverlay) emptyOverlay.classList.add('hidden');
             if (appState.trendRange === '7D') snaps = snaps.slice(-7);
             else if (appState.trendRange === '30D') snaps = snaps.slice(-30);
 
-            const firstVal = snaps[0].valueTry;
-            const lastVal = snaps[snaps.length - 1].valueTry;
+            // Eğer sadece 1 günlük veri varsa başlangıç noktası olarak toplam maliyeti baz al
+            let totalCost = 0;
+            appState.holdings.forEach(h => { totalCost += h.qty * h.avgCost; });
+
+            let chartSnaps = [...snaps];
+            if (chartSnaps.length === 1 && totalCost > 0) {
+                chartSnaps = [
+                    { date: 'Maliyet', valueTry: totalCost },
+                    { date: chartSnaps[0].date, valueTry: chartSnaps[0].valueTry }
+                ];
+            }
+
+            const firstVal = chartSnaps[0].valueTry;
+            const lastVal = chartSnaps[chartSnaps.length - 1].valueTry;
             const diffTry = lastVal - firstVal;
             const diffPct = firstVal > 0 ? (diffTry / firstVal) * 100 : 0;
             const isPositive = diffTry >= 0;
 
-            const valEl = document.getElementById('trend-change-val');
-            const pctEl = document.getElementById('trend-change-pct');
             valEl.textContent = formatMoney(diffTry, true);
             pctEl.textContent = formatPct(diffPct);
             valEl.className = `text-xs font-extrabold ${isPositive ? 'text-emerald-400' : 'text-rose-400'} tabular-nums`;
             pctEl.className = `text-[10px] font-bold px-1.5 py-0.5 rounded ${isPositive ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'} tabular-nums`;
 
-            const labels = snaps.map(s => { const p = s.date.split('-'); return `${p[2]}.${p[1]}`; });
-            const dataPoints = snaps.map(s => appState.currency === 'USD' ? Number((s.valueTry / appState.usdTryRate).toFixed(2)) : s.valueTry);
+            const labels = chartSnaps.map(s => {
+                if (s.date === 'Maliyet') return 'Maliyet';
+                const p = s.date.split('-');
+                return `${p[2]}.${p[1]}`;
+            });
+            const dataPoints = chartSnaps.map(s => appState.currency === 'USD' ? Number((s.valueTry / appState.usdTryRate).toFixed(2)) : s.valueTry);
             const lineColor = isPositive ? '#10B981' : '#F43F5E';
             const ctx = canvas.getContext('2d');
             const gradient = ctx.createLinearGradient(0, 0, 0, 140);
@@ -665,7 +681,7 @@
                         backgroundColor: gradient,
                         fill: true,
                         tension: 0.35,
-                        pointRadius: snaps.length <= 10 ? 3 : 0,
+                        pointRadius: chartSnaps.length <= 10 ? 3.5 : 0,
                         pointHoverRadius: 5,
                         pointBackgroundColor: lineColor
                     }]
@@ -803,7 +819,7 @@
             const container = document.getElementById('holdings-list');
             const filtered = appState.activeFilter === 'ALL' ? appState.holdings : appState.holdings.filter(h => h.category === appState.activeFilter);
             if (filtered.length === 0) {
-                container.innerHTML = `<div class="rounded-2xl bg-cardbg/60 border border-dashed border-slate-700 p-6 text-center"><p class="text-xs text-slate-400">Bu kategoride henüz varlık bulunmuyor.</p><button onclick="openTransactionModal()" class="mt-2.5 text-xs font-bold text-emerald-400 hover:underline">+ Yeni İşlem Ekle</button></div>`;
+                container.innerHTML = `<div class="rounded-2xl bg-cardbg/60 border border-dashed border-slate-700 p-7 text-center"><p class="text-xs text-slate-300 font-medium">${appState.holdings.length === 0 ? 'Portföyünüz şu an tamamen boş.' : 'Bu kategoride varlık bulunmuyor.'}</p><p class="text-[11px] text-slate-400 mt-1">Gerçek varlıklarınızı ekleyerek takibe başlayın</p><button onclick="openTransactionModal()" class="mt-3 px-4 py-2 rounded-xl bg-emerald-500/15 text-xs font-bold text-emerald-400 hover:bg-emerald-500/25 transition">+ İlk Varlığını Ekle</button></div>`;
                 return;
             }
             container.innerHTML = filtered.map(item => {
@@ -865,9 +881,7 @@
             document.getElementById('tx-modal').classList.remove('hidden');
         }
 
-        function closeTransactionModal() {
-            document.getElementById('tx-modal').classList.add('hidden');
-        }
+        function closeTransactionModal() { document.getElementById('tx-modal').classList.add('hidden'); }
 
         function setTxSide(side) {
             document.getElementById('tx-side').value = side;
@@ -971,9 +985,7 @@
             document.getElementById('edit-modal').classList.remove('hidden');
         }
 
-        function closeEditModal() {
-            document.getElementById('edit-modal').classList.add('hidden');
-        }
+        function closeEditModal() { document.getElementById('edit-modal').classList.add('hidden'); }
 
         function toggleDeleteConfirm(show) {
             document.getElementById('delete-confirm-box').classList.toggle('hidden', !show);
